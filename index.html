@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Globalization 4.0 | Interactive Exam</title>
+    <!-- Tailwind CSS for modern utility styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap');
+        
+        :root {
+            --accent: #3b82f6;
+            --bg: #0f172a;
+        }
+
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background-color: var(--bg);
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        /* Glassmorphism Effect */
+        .glass {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Interactive nodes for options */
+        .option-node {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            cursor: pointer;
+        }
+
+        .option-node:hover:not(.locked) {
+            background: rgba(59, 130, 246, 0.1);
+            border-color: var(--accent);
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.2);
+        }
+
+        .option-node.locked {
+            cursor: default;
+            pointer-events: none;
+        }
+
+        /* Glow effects for modern indicators */
+        .progress-glow {
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
+        }
+
+        .next-gradient {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            transition: all 0.3s ease;
+        }
+
+        .next-gradient:hover {
+            filter: brightness(1.1);
+            transform: scale(1.02);
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-slide-up {
+            animation: slideUp 0.5s forwards;
+        }
+
+        input::placeholder {
+            color: #64748b;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-4 md:p-10">
+
+    <!-- Dynamic Background Elements -->
+    <div class="fixed top-0 left-0 w-full h-full -z-10 opacity-20 pointer-events-none">
+        <div class="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-600 rounded-full blur-[120px]"></div>
+        <div class="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-indigo-800 rounded-full blur-[120px]"></div>
+    </div>
+
+    <!-- Hidden Iframe for Form Submission -->
+    <iframe name="hidden_iframe" id="hidden_iframe" style="display:none;"></iframe>
+
+    <div id="app" class="w-full max-w-2xl">
+        
+        <!-- Registration Screen -->
+        <div id="registration-screen" class="glass rounded-3xl p-10 text-center animate-slide-up">
+            <h1 class="text-3xl font-800 tracking-tighter text-white uppercase mb-2">
+                System <span class="text-blue-500">Access</span>
+            </h1>
+            <p class="text-slate-400 mb-8 text-sm">Please identify yourself to begin the competency module.</p>
+            
+            <div class="relative mb-6">
+                <input type="text" id="user-name-input" placeholder="Enter Full Name" class="w-full bg-slate-900/50 border border-slate-700 rounded-2xl py-4 px-6 text-white focus:outline-none focus:border-blue-500 transition-all font-semibold">
+            </div>
+
+            <button id="start-btn" class="next-gradient w-full text-white font-black py-5 rounded-2xl shadow-xl shadow-blue-900/20">
+                INITIALIZE ASSESSMENT
+            </button>
+        </div>
+
+        <!-- Main Quiz Interface (Hidden initially) -->
+        <div id="quiz-interface" class="hidden">
+            <!-- Dashboard Header -->
+            <header class="mb-10 flex items-center justify-between">
+                <div>
+                    <h1 class="text-2xl font-800 tracking-tighter text-white uppercase">
+                        Global <span class="text-blue-500">Timeline</span>
+                    </h1>
+                    <p id="display-name" class="text-slate-400 text-sm font-medium">User: Guest</p>
+                </div>
+                <div class="text-right">
+                    <span id="score-badge" class="px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-bold uppercase tracking-widest">
+                        Score: 0
+                    </span>
+                </div>
+            </header>
+
+            <!-- Dynamic Progress Indicator -->
+            <div id="quiz-header" class="mb-8">
+                <div class="flex justify-between items-center mb-3">
+                    <span id="current-part" class="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500">Initial Phase</span>
+                    <span id="progress-text" class="text-xs font-bold text-slate-400">01 / 50</span>
+                </div>
+                <div class="w-full bg-slate-800 h-1 rounded-full overflow-hidden">
+                    <div id="progress-bar" class="progress-glow bg-blue-500 h-full w-0 transition-all duration-500"></div>
+                </div>
+            </div>
+
+            <!-- Interactive Question Container -->
+            <div id="question-container" class="glass rounded-3xl p-8 md:p-10 animate-slide-up">
+                <div id="question-content">
+                    <h2 id="question-text" class="text-xl md:text-2xl font-semibold text-white mb-10 leading-relaxed">
+                        Connecting to central database...
+                    </h2>
+                    <div id="options-grid" class="grid gap-3">
+                        <!-- Javascript populates this -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feedback & Response Area -->
+            <div id="feedback" class="mt-6 hidden animate-slide-up">
+                <div id="feedback-box" class="p-5 rounded-2xl mb-4 glass border-l-4">
+                    <p id="feedback-text" class="text-sm leading-relaxed"></p>
+                </div>
+                <button id="next-btn" class="next-gradient w-full text-white font-bold py-5 rounded-2xl shadow-xl shadow-blue-900/20">
+                    PROCEED TO NEXT DATA POINT
+                </button>
+            </div>
+        </div>
+
+        <!-- Post-Assessment Terminal -->
+        <div id="result-screen" class="hidden glass rounded-3xl p-10 text-center animate-slide-up">
+            <h2 class="text-4xl font-black text-white mb-2 uppercase">Sync Complete</h2>
+            <p id="result-name" class="text-blue-400 font-bold tracking-widest text-sm mb-4 uppercase">Candidate: Name</p>
+            <p id="submission-status" class="text-[10px] text-slate-500 uppercase tracking-widest mb-10">Data Transmitting to Cloud Server...</p>
+            
+            <div class="inline-block relative mb-10">
+                <svg class="w-40 h-40">
+                    <circle cx="80" cy="80" r="70" stroke="rgba(255,255,255,0.05)" stroke-width="12" fill="transparent" />
+                    <circle id="score-circle" cx="80" cy="80" r="70" stroke="#3b82f6" stroke-width="12" fill="transparent" stroke-dasharray="439.8" stroke-dashoffset="439.8" stroke-linecap="round" class="transition-all duration-1000" />
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                    <span class="text-4xl font-black text-white" id="final-score">0%</span>
+                    <span class="text-[10px] uppercase tracking-widest text-slate-500 font-bold">Final Accuracy</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 mb-10">
+                <div class="glass p-4 rounded-2xl">
+                    <p class="text-[10px] text-slate-500 uppercase font-black mb-1">Passed</p>
+                    <p id="correct-count" class="text-2xl font-bold text-blue-400">0</p>
+                </div>
+                <div class="glass p-4 rounded-2xl">
+                    <p class="text-[10px] text-slate-500 uppercase font-black mb-1">Failed</p>
+                    <p id="wrong-count" class="text-2xl font-bold text-rose-500">0</p>
+                </div>
+            </div>
+            
+            <button onclick="location.reload()" class="w-full bg-white text-slate-900 font-black py-5 rounded-2xl hover:bg-blue-50 transition-colors">
+                REINITIALIZE SESSION
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            { q: "How does the document define the general process of globalization?", p: "01 Definition", a: ["Isolation of national economies.", "Spread of people, ideas, and goods across borders.", "Purely political border security movement.", "Analog-to-digital shift only."], c: 1 },
+            { q: "What is a primary driver of globalization according to source 6?", p: "01 Definition", a: ["Religious isolation.", "Trade and investment via info-tech.", "The decline of the silk trade.", "Global connectivity restriction."], c: 1 },
+            { q: "Globalization is essentially about growing worldwide ______?", p: "01 Definition", a: ["Connectivity.", "Division.", "Manual labor.", "Rural living."], c: 0 },
+            { q: "True or False: International trade has occurred for thousands of years.", p: "01 Definition", a: ["True", "False"], c: 0 },
+            { q: "Which route connected China and Europe in the Middle Ages?", p: "01 Definition", a: ["Iron Curtain.", "Suez Canal.", "Silk Road.", "Spice Route 4.0."], c: 2 },
+            { q: "Around what year did the Silk Road begin?", p: "02 Early Trade", a: ["1914.", "130 BCE.", "7th Century.", "1492."], c: 1 },
+            { q: "Why was silk considered a 'luxury good'?", p: "02 Early Trade", a: ["Universal wear.", "High GDP percentage.", "Expensive with many middlemen.", "Suez Canal exclusive."], c: 2 },
+            { q: "Which 7th-century religion boosted global trade?", p: "02 Early Trade", a: ["Christianity.", "Buddhism.", "Islam.", "Hinduism."], c: 2 },
+            { q: "Who was the prophet and merchant central to this trade surge?", p: "02 Early Trade", a: ["Magellan.", "Mohammed.", "Columbus.", "Churchill."], c: 1 },
+            { q: "By the 9th century, Muslim traders dominated which waters?", p: "02 Early Trade", a: ["Atlantic/Pacific.", "Med/Indian Ocean.", "Baltic/Black Sea.", "Amazon/Nile."], c: 1 },
+            { q: "Unlike silk, spices were mainly traded by _____?", p: "02 Early Trade", a: ["Camel.", "Sea.", "Rail.", "Air."], c: 1 },
+            { q: "What were the Indonesian 'fabled Spice Islands' called?", p: "02 Early Trade", a: ["Java.", "Bali.", "Maluku.", "Sumatra."], c: 2 },
+            { q: "Which three spices were 'chief' among trade goods?", p: "02 Early Trade", a: ["Salt/Pepper/Cumin.", "Cloves/Nutmeg/Mace.", "Cinnamon/Vanilla.", "Ginger/Turmeric."], c: 1 },
+            { q: "What happened at the end of the 15th century regarding East-West connection?", p: "03 Exploration", a: ["Silk Road closed.", "Explorers connected East and West.", "Internet invention.", "British fall."], c: 1 },
+            { q: "Whose discovery of America 'all but ended' pre-Colombian civilizations?", p: "03 Exploration", a: ["Magellan.", "Columbus.", "Mohammed.", "Churchill."], c: 1 },
+            { q: "Why was Magellan’s circumnavigation 'most consequential'?", p: "03 Exploration", a: ["Flat earth proof.", "Direct access to Spice islands.", "Steam engine lead.", "Iron Curtain start."], c: 1 },
+            { q: "Which was NOT introduced to Europe during this era?", p: "03 Exploration", a: ["Potatoes.", "Coffee.", "Chocolate.", "Iron."], c: 3 },
+            { q: "When did the First Wave of globalization occur?", p: "04 Ind-Rev 1.0", a: ["130 BCE.", "19th Century to 1914.", "1945-1989.", "2000+."], c: 1 },
+            { q: "Which nation dominated the First Wave?", p: "04 Ind-Rev 1.0", a: ["USA.", "China.", "Great Britain.", "Indonesia."], c: 2 },
+            { q: "Ind-Rev 1.0 transition from manual labor to?", p: "04 Ind-Rev 1.0", a: ["Machine-based manufacturing.", "Digital automation.", "Genetic engineering.", "AI."], c: 0 },
+            { q: "Ind-Rev 1.0 primary energy sources?", p: "04 Ind-Rev 1.0", a: ["Electric/Oil.", "Steam/Coal.", "Nuclear.", "Solar."], c: 1 },
+            { q: "Ind-Rev 1.0 invention for long-distance transport?", p: "04 Ind-Rev 1.0", a: ["Airplane.", "Auto.", "Steamships/Trains.", "Internet."], c: 2 },
+            { q: "Ind-Rev 1.0 societal shift?", p: "04 Ind-Rev 1.0", a: ["Urban to Rural.", "Agrarian to Urban/Wage.", "Digital to Analog.", "Isolationism."], c: 1 },
+            { q: "Waterway connecting Mediterranean to Indian Ocean?", p: "04 Ind-Rev 1.0", a: ["Panama.", "Suez.", "Erie.", "Grand."], c: 1 },
+            { q: "Second Wave start point?", p: "05 Ind-Rev 2.0", a: ["Fall of Rome.", "Post-WWII.", "Middle Ages.", "130 BCE."], c: 1 },
+            { q: "Second Wave 'hegemon'?", p: "05 Ind-Rev 2.0", a: ["Great Britain.", "USSR.", "USA.", "China."], c: 2 },
+            { q: "Ind-Rev 2.0 period?", p: "05 Ind-Rev 2.0", a: ["130 BCE.", "1870-1914.", "1945-1991.", "2020+."], c: 1 },
+            { q: "Ind-Rev 2.0 technologies?", p: "05 Ind-Rev 2.0", a: ["Steam/Coal.", "Steel/Electric/ICE.", "PCs/Web.", "AI/Robots."], c: 1 },
+            { q: "Ind-Rev 2.0 life-changing inventions?", p: "05 Ind-Rev 2.0", a: ["Phone/Car/Plane.", "Steam/Weaving.", "3D Print.", "Silk Road."], c: 0 },
+            { q: "What was the 'Iron Curtain'?", p: "05 Ind-Rev 2.0", a: ["Atlantic wall.", "Communist/Democrat divide.", "China-Rome route.", "Weaving machine."], c: 1 },
+            { q: "Who coined 'Iron Curtain'?", p: "05 Ind-Rev 2.0", a: ["Columbus.", "Magellan.", "Churchill.", "Mohammed."], c: 2 },
+            { q: "1989 event allowing 'true' globalization?", p: "05 Ind-Rev 2.0", a: ["Car invention.", "Fall of Iron Curtain.", "WWII start.", "America discovery."], c: 1 },
+            { q: "Ind-Rev 3.0 is also known as?", p: "06 Ind-Rev 3.0", a: ["Mechanical.", "Digital.", "Steam.", "Spice."], c: 1 },
+            { q: "Ind-Rev 3.0 start?", p: "06 Ind-Rev 3.0", a: ["19th Century.", "Mid-20th Century.", "2010.", "130 BCE."], c: 1 },
+            { q: "Ind-Rev 3.0 definition?", p: "06 Ind-Rev 3.0", a: ["Wheel.", "Analog-to-Digital shift.", "ICE.", "Silk Road."], c: 1 },
+            { q: "Information Age technologies?", p: "06 Ind-Rev 3.0", a: ["Steam/Trains.", "Steel/Electric.", "PC/Internet/Nuclear.", "AI/Genetics."], c: 2 },
+            { q: "True or False: Telecom and robotics are Ind-Rev 3.0 advancements.", p: "06 Ind-Rev 3.0", a: ["True", "False"], c: 0 },
+            { q: "Globalization 4.0 'new frontier'?", p: "07 Ind-Rev 4.0", a: ["Americas.", "Silk Road.", "Cyber world.", "Mediterranean."], c: 2 },
+            { q: "Two global powers today?", p: "07 Ind-Rev 4.0", a: ["UK/France.", "US/China.", "Spain/Portugal.", "Germany/Japan."], c: 1 },
+            { q: "Modern digital economy technologies?", p: "07 Ind-Rev 4.0", a: ["Steam/Iron.", "E-commerce/3D Print.", "Phone/Auto.", "Spice/Silk."], c: 1 },
+            { q: "Enabled by 4.0 but poses hacking threat?", p: "07 Ind-Rev 4.0", a: ["Steam.", "AI.", "ICE.", "Suez."], c: 1 },
+            { q: "What is 'negative globalization'?", p: "07 Ind-Rev 4.0", a: ["British fall.", "Climate change.", "Airplanes.", "Silk Road."], c: 1 },
+            { q: "Pollution in one part causing extreme weather elsewhere?", p: "07 Ind-Rev 4.0", a: ["No effect.", "Extreme weather events.", "Better biodiversity.", "Green lungs."], c: 1 },
+            { q: "Amazon rainforest status?", p: "07 Ind-Rev 4.0", a: ["Congo.", "Green lung under threat.", "Asian lung.", "Daintree."], c: 1 },
+            { q: "Ind-Rev 4.0 fusion points?", p: "07 Ind-Rev 4.0", a: ["Steam/Coal.", "Physical/Digital/Biological.", "Steel/Wood.", "Manual/Animal."], c: 1 },
+            { q: "IoT stands for?", p: "07 Ind-Rev 4.0", a: ["Ocean Trade.", "Output Tech.", "Internet of Things.", "Integration Tools."], c: 2 },
+            { q: "Cyber-physical systems?", p: "07 Ind-Rev 4.0", a: ["Hand-woven.", "Digital-physical factory integration.", "Camels.", "Steamships."], c: 1 },
+            { q: "Ind-Rev 4.0 concern?", p: "07 Ind-Rev 4.0", a: ["Connectivity lack.", "Workforce transformation.", "Nutmeg price.", "British rise."], c: 1 },
+            { q: "Genetic engineering revolution?", p: "07 Ind-Rev 4.0", a: ["1st.", "2nd.", "3rd.", "4th."], c: 3 },
+            { q: "True or False: Globalization 4.0 threatens biodiversity.", p: "07 Ind-Rev 4.0", a: ["True", "False"], c: 0 },
+        ];
+
+        let currentIdx = 0;
+        let score = 0;
+        let locked = false;
+        let userName = "Guest";
+
+        // Screen Elements
+        const registrationScreen = document.getElementById('registration-screen');
+        const quizInterface = document.getElementById('quiz-interface');
+        const resultScreen = document.getElementById('result-screen');
+        const nameInput = document.getElementById('user-name-input');
+        const startBtn = document.getElementById('start-btn');
+
+        // UI Elements
+        const qText = document.getElementById('question-text');
+        const optGrid = document.getElementById('options-grid');
+        const feedback = document.getElementById('feedback');
+        const feedBox = document.getElementById('feedback-box');
+        const feedText = document.getElementById('feedback-text');
+        const progBar = document.getElementById('progress-bar');
+        const progText = document.getElementById('progress-text');
+        const partLabel = document.getElementById('current-part');
+        const scoreBadge = document.getElementById('score-badge');
+        const displayName = document.getElementById('display-name');
+
+        startBtn.onclick = () => {
+            userName = nameInput.value.trim() || "Guest Candidate";
+            displayName.innerText = `User: ${userName}`;
+            registrationScreen.classList.add('hidden');
+            quizInterface.classList.remove('hidden');
+            initQuestion();
+        };
+
+        function initQuestion() {
+            const data = quizData[currentIdx];
+            locked = false;
+            feedback.classList.add('hidden');
+            
+            partLabel.innerText = data.p;
+            progText.innerText = `${(currentIdx + 1).toString().padStart(2, '0')} / ${quizData.length}`;
+            progBar.style.width = `${((currentIdx) / quizData.length) * 100}%`;
+            
+            qText.innerText = data.q;
+            
+            optGrid.innerHTML = '';
+            data.a.forEach((opt, i) => {
+                const card = document.createElement('div');
+                card.className = "option-node p-4 md:p-5 rounded-2xl flex items-center group";
+                card.innerHTML = `
+                    <div class="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center mr-4 text-xs font-black text-slate-500 border border-white/5 group-hover:bg-blue-500 group-hover:text-white transition-all">
+                        ${String.fromCharCode(65 + i)}
+                    </div>
+                    <span class="text-sm md:text-base font-semibold text-slate-200">${opt}</span>
+                `;
+                card.onclick = () => checkAns(i, card);
+                optGrid.appendChild(card);
+            });
+        }
+
+        function checkAns(idx, element) {
+            // Early exit if already locked to prevent multiple selections
+            if (locked) return;
+            locked = true;
+            
+            // Immediately apply locked state to all nodes
+            const nodes = optGrid.children;
+            for(let node of nodes) {
+                node.classList.add('locked', 'opacity-50');
+            }
+            
+            // Highlight the selected element
+            element.classList.remove('opacity-50');
+
+            const data = quizData[currentIdx];
+            const isCorrect = idx === data.c;
+
+            if (isCorrect) {
+                score++;
+                scoreBadge.innerText = `Score: ${score}`;
+                element.classList.add('border-blue-500', 'bg-blue-500/20');
+                feedBox.className = 'p-5 rounded-2xl mb-4 glass border-l-4 border-blue-500';
+                feedText.innerHTML = `<span class="text-blue-400 font-bold uppercase tracking-widest block mb-1">Status: Correct</span> Data validated. Logic consistent with historical records.`;
+            } else {
+                element.classList.add('border-rose-500', 'bg-rose-500/20');
+                nodes[data.c].classList.remove('opacity-50');
+                nodes[data.c].classList.add('border-blue-500', 'bg-blue-500/10');
+                feedBox.className = 'p-5 rounded-2xl mb-4 glass border-l-4 border-rose-500';
+                feedText.innerHTML = `<span class="text-rose-400 font-bold uppercase tracking-widest block mb-1">Status: Discrepancy</span> Correct data point identified: <span class="text-white">${data.a[data.c]}</span>`;
+            }
+
+            feedback.classList.remove('hidden');
+        }
+
+        document.getElementById('next-btn').onclick = () => {
+            currentIdx++;
+            if (currentIdx < quizData.length) {
+                initQuestion();
+            } else {
+                finish();
+            }
+        };
+
+        function submitToGoogleForm(name, scoreText) {
+            const formUrl = "https://docs.google.com/forms/d/e/1FAIpQLSdIloe3hxYcXyn-fAbrafx_8-OO9njRCuJiwV4f8NfcNh0uxQ/formResponse";
+            const nameEntry = "entry.1677168616";
+            const scoreEntry = "entry.1518180315";
+
+            const form = document.createElement("form");
+            form.method = "POST";
+            form.action = formUrl;
+            form.target = "hidden_iframe";
+
+            const nameField = document.createElement("input");
+            nameField.type = "hidden";
+            nameField.name = nameEntry;
+            nameField.value = name;
+            form.appendChild(nameField);
+
+            const scoreField = document.createElement("input");
+            scoreField.type = "hidden";
+            scoreField.name = scoreEntry;
+            scoreField.value = scoreText;
+            form.appendChild(scoreField);
+
+            document.body.appendChild(form);
+            form.submit();
+            document.body.removeChild(form);
+
+            setTimeout(() => {
+                const status = document.getElementById('submission-status');
+                if (status) {
+                    status.innerText = "Data Synced to Cloud Securely";
+                    status.classList.replace('text-slate-500', 'text-blue-400');
+                }
+            }, 1500);
+        }
+
+        function finish() {
+            quizInterface.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            
+            const pct = Math.round((score / quizData.length) * 100);
+            const scoreString = `${score}/${quizData.length}`;
+            
+            document.getElementById('result-name').innerText = `Candidate: ${userName}`;
+            document.getElementById('final-score').innerText = `${pct}%`;
+            document.getElementById('correct-count').innerText = score;
+            document.getElementById('wrong-count').innerText = quizData.length - score;
+
+            // Submit results
+            submitToGoogleForm(userName, scoreString);
+
+            const circle = document.getElementById('score-circle');
+            const circumference = 439.8; 
+            const offset = circumference - (pct / 100) * circumference;
+            setTimeout(() => { circle.style.strokeDashoffset = offset; }, 200);
+        }
+    </script>
+</body>
+</html>
